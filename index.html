@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="es-AR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f3f5ea">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Al green">
+<title>Al green</title>
+<style>
+:root{--papel:#f3f5ea;--tinta:#10231a;--suave:#4b5f53;--linea:#c3ccb8;--pasto:#1c6b41;--bandera:#c8321f}
+*{box-sizing:border-box;margin:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{background:var(--papel);color:var(--tinta);font:17px/1.4 system-ui,-apple-system,Roboto,sans-serif;-webkit-text-size-adjust:100%}
+button{font:inherit;font-weight:600;color:inherit;background:none;border:2px solid var(--tinta);border-radius:12px;min-height:50px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--bandera);outline-offset:2px}
+button:disabled{opacity:.4}
+.lleno{background:var(--pasto);border-color:var(--pasto);color:#fff}
+#juego{min-height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+.hoyo{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.hoyo button{width:60px;font-size:26px;line-height:1;padding:0}
+.hoyo div{text-align:center}
+h1{font-size:28px;line-height:1.1}
+.hoyo p,#gps{color:var(--suave);font-size:16px}
+#medidas{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
+.lado{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px;font-size:19px}
+.lado b{font-size:44px;line-height:1}
+.centro{border-block:2px solid var(--linea);padding:14px 0 18px}
+.centro b{display:block;font-size:clamp(112px,38vw,176px);line-height:.95;letter-spacing:-.04em}
+.centro span{font-size:19px}
+#aviso{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
+#aviso h2{font-size:26px;line-height:1.2}
+#aviso p{color:var(--suave)}
+#gps{text-align:center;min-height:1.4em}
+#gps.mal{color:var(--bandera);font-weight:600}
+.fila{display:flex;gap:10px}.fila button{flex:1}
+#marcar{position:fixed;inset:0;background:var(--papel);display:flex;flex-direction:column;z-index:5}
+#marcar .panel{padding:10px 14px;display:flex;flex-direction:column;gap:10px}
+#marcar .panel:first-child{padding-top:calc(10px + env(safe-area-inset-top))}
+#marcar .panel:last-child{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#marcar .hoyo button{width:52px}
+#marcar h2{font-size:22px}
+#puntos button{padding:6px 4px}
+#puntos button[aria-pressed=true]{background:var(--tinta);color:var(--papel)}
+#mapa{flex:1;min-height:0;background:#d5dccb;position:relative;z-index:0}
+#mapa>p{padding:24px;text-align:center}
+#ayuda{height:2.8em;font-size:16px;color:var(--suave)}
+.pin{width:28px;height:28px;border-radius:50%;background:var(--bandera);border:3px solid #fff;color:#fff;font:700 13px/22px system-ui;text-align:center}
+dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,440px);margin:auto;background:var(--papel);color:var(--tinta)}
+dialog::backdrop{background:#10231a99}
+dialog form{display:flex;flex-direction:column;gap:12px}
+textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;border:2px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+</style>
+</head>
+<body>
+<main id="juego">
+  <div class="hoyo">
+    <button data-paso="-1" aria-label="Hoyo anterior">‹</button>
+    <div><h1 id="nombre"></h1><p id="ficha"></p></div>
+    <button data-paso="1" aria-label="Hoyo siguiente">›</button>
+  </div>
+  <section id="medidas" hidden>
+    <div class="lado"><span>Fondo</span><b id="dFondo"></b></div>
+    <div class="centro"><b id="dCentro"></b><span>metros al centro</span></div>
+    <div class="lado"><span>Frente</span><b id="dFrente"></b></div>
+  </section>
+  <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p></section>
+  <p id="gps" role="status">Buscando GPS…</p>
+  <div class="fila">
+    <button id="abrir" class="lleno">Marcar green</button>
+    <button id="datos">Copia de datos</button>
+  </div>
+</main>
+
+<section id="marcar" hidden>
+  <div class="panel">
+    <div class="hoyo">
+      <button data-paso="-1" aria-label="Hoyo anterior">‹</button>
+      <h2 id="nombre2"></h2>
+      <button data-paso="1" aria-label="Hoyo siguiente">›</button>
+    </div>
+    <div class="fila" id="puntos">
+      <button data-p="f">Frente</button><button data-p="c">Centro</button><button data-p="b">Fondo</button>
+    </div>
+    <p id="ayuda" role="status"></p>
+  </div>
+  <div id="mapa"></div>
+  <div class="panel">
+    <button id="aca">Guardar donde estoy parado</button>
+    <div class="fila"><button id="irme">Ir a mi posición</button><button id="borrar">Borrar hoyo</button><button id="listo" class="lleno">Listo</button></div>
+  </div>
+</section>
+
+<dialog id="dlg"><form method="dialog">
+  <h2>Copia de datos</h2>
+  <p>Este texto guarda todos los greens. Copialo para tener un respaldo, o pegá uno y tocá Cargar.</p>
+  <textarea id="txt" aria-label="Datos de los greens" spellcheck="false"></textarea>
+  <p id="dlgMsg" role="status"></p>
+  <div class="fila"><button type="button" id="copiar">Copiar</button><button type="button" id="cargar">Cargar</button><button class="lleno">Cerrar</button></div>
+</form></dialog>
+
+<script>
+// Tarjeta: [par, yardas azules]. Fuente: Hole19, combinación "Amarilla".
+const TARJETA=[[5,505],[4,403],[4,314],[3,170],[4,293],[5,449],[4,364],[3,196],[4,310],
+               [4,375],[4,368],[3,183],[4,381],[5,433],[3,119],[4,359],[3,146],[4,288]];
+// Greens fijos (se completan cuando estén relevados): {"1":{f:[lat,lng],c:[lat,lng],b:[lat,lng]}}
+const GREENS_FIJOS={};
+const CENTRO_INICIAL=[-34.59,-58.64]; // zona de Hurlingham, aproximado
+const CLAVE='algreen-sanjorge-v1';
+const NOMBRES={f:'frente',c:'centro',b:'fondo'};
+const $=id=>document.getElementById(id);
+
+let greens={...GREENS_FIJOS}, hoyo=1, pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
+try{
+  const g=JSON.parse(localStorage.getItem(CLAVE)||'null');
+  if(g){greens={...greens,...validar(g.greens)};hoyo=TARJETA[g.hoyo-1]?g.hoyo:1}
+}catch(e){}
+
+function guardar(){
+  try{localStorage.setItem(CLAVE,JSON.stringify({greens,hoyo}));guardaOk=true}catch(e){guardaOk=false}
+}
+function validar(o){
+  const r={};
+  for(const h in o||{}){
+    if(!TARJETA[h-1])continue;
+    for(const p of ['f','c','b']){
+      const v=o[h][p];
+      if(Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)&&Math.abs(v[0])<=90&&Math.abs(v[1])<=180)(r[h]??={})[p]=v;
+    }
+  }
+  return r;
+}
+function metros(a,b){
+  const k=Math.PI/180,s=Math.sin((b[0]-a[0])*k/2),t=Math.sin((b[1]-a[1])*k/2);
+  return 12742000*Math.asin(Math.sqrt(s*s+Math.cos(a[0]*k)*Math.cos(b[0]*k)*t*t));
+}
+// Si falta el centro pero están frente y fondo, usa el punto medio.
+function centroDe(g){return g.c||(g.f&&g.b?[(g.f[0]+g.b[0])/2,(g.f[1]+g.b[1])/2]:null)}
+
+function pintar(){
+  const [par,yd]=TARJETA[hoyo-1],g=greens[hoyo]||{},c=centroDe(g);
+  $('nombre').textContent=$('nombre2').textContent='Hoyo '+hoyo;
+  $('ficha').textContent=`Par ${par}, ${Math.round(yd*.9144)} m`;
+  const ref=c||g.f||g.b, d=pos&&ref?metros(pos.p,ref):null, lejos=d>1500;
+  let t='',x='';
+  if(!ref){t='Falta marcar este green';x='Marcalo desde tu casa en la foto satelital, o en la cancha parado sobre el green.'}
+  else if(!pos){t='Esperando tu ubicación';x='Permití el acceso a la ubicación cuando el celular lo pida.'}
+  else if(lejos){t=`Estás a ${(d/1000).toLocaleString('es-AR',{maximumFractionDigits:1})} km`;x='Las distancias aparecen cuando estés en la cancha.'}
+  $('aviso').hidden=!t;$('medidas').hidden=!!t;
+  $('avisoTit').textContent=t;$('avisoTxt').textContent=x;
+  if(!t)for(const [id,q] of [['dFrente',g.f],['dCentro',c],['dFondo',g.b]])$(id).textContent=q?Math.round(metros(pos.p,q)):'–';
+  $('abrir').textContent=ref?'Editar green':'Marcar green';
+  const viejo=pos&&Date.now()-pos.t>20000, e=$('gps');
+  e.className=errorGps||viejo?'mal':'';
+  e.textContent=errorGps||(!pos?'Buscando GPS…':viejo?'Señal de GPS perdida: distancia desactualizada':`GPS con error de ±${Math.round(pos.e)} m`);
+  if(!$('marcar').hidden)pintarMapa();
+}
+
+function cambiar(n){hoyo=(hoyo-1+n+18)%18+1;punto=falta()||'c';guardar();pintar();centrar()}
+function falta(){const g=greens[hoyo]||{};return ['f','c','b'].find(p=>!g[p])}
+function poner(p){
+  (greens[hoyo]??={})[punto]=p.map(v=>+v.toFixed(6));
+  const hecho=punto;punto=falta()||punto;guardar();pintar();
+  $('ayuda').textContent=!guardaOk?'El navegador no dejó guardar. Hacé una copia de datos antes de salir.'
+    :`Guardado el ${NOMBRES[hecho]}. `+(falta()?`Ahora tocá el ${NOMBRES[punto]}.`:'Green completo.');
+}
+function pintarMapa(){
+  document.querySelectorAll('#puntos button').forEach(b=>{
+    b.setAttribute('aria-pressed',b.dataset.p===punto);
+    const n=NOMBRES[b.dataset.p];b.textContent=n[0].toUpperCase()+n.slice(1)+(greens[hoyo]?.[b.dataset.p]?' ✓':'');
+  });
+  $('aca').textContent=`Guardar ${NOMBRES[punto]} donde estoy parado`;
+  $('aca').disabled=$('irme').disabled=!pos;
+  $('borrar').disabled=!greens[hoyo];
+  if(!mapa)return;
+  marcas.forEach(m=>m.remove());marcas=[];
+  for(const p in greens[hoyo]||{})marcas.push(L.marker(greens[hoyo][p],{interactive:false,icon:L.divIcon({className:'',html:`<div class="pin">${{f:'Fr',c:'C',b:'Fo'}[p]}</div>`,iconSize:[28,28]})}).addTo(mapa));
+  if(pos){yo?yo.setLatLng(pos.p):yo=L.circleMarker(pos.p,{radius:8,color:'#fff',weight:3,fillColor:'#1769d2',fillOpacity:1,interactive:false}).addTo(mapa)}
+}
+function instruccion(){$('ayuda').textContent=`Tocá en la foto el ${NOMBRES[punto]} del green. El frente es el borde por donde llegás.`}
+function centrar(){
+  if($('marcar').hidden)return;
+  instruccion();
+  const g=greens[hoyo],c=g&&(centroDe(g)||g.f||g.b);
+  if(mapa&&c)mapa.setView(c,19);
+}
+function cargarLeaflet(){
+  if(window.L)return Promise.resolve();
+  const base='https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet';
+  const pedir=(tag,attrs)=>new Promise((ok,mal)=>{const e=Object.assign(document.createElement(tag),attrs,{crossOrigin:'anonymous',onload:ok,onerror:()=>{e.remove();mal()}});document.head.append(e)});
+  return Promise.all([
+    pedir('link',{rel:'stylesheet',href:base+'.css',integrity:'sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY='}),
+    pedir('script',{src:base+'.js',integrity:'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='})]);
+}
+async function abrir(){
+  $('marcar').hidden=false;punto=falta()||'c';instruccion();pintar();
+  if(!mapa){
+    $('mapa').innerHTML='<p>Cargando mapa…</p>';
+    try{await cargarLeaflet()}catch(e){
+      $('mapa').innerHTML='<p>No se pudo cargar el mapa. Revisá la conexión y volvé a entrar. Igual podés guardar puntos parado sobre el green.</p>';return}
+    if(mapa)return;
+    $('mapa').innerHTML='';
+    mapa=L.map('mapa',{maxZoom:21}).setView(CENTRO_INICIAL,14);
+    L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}).addTo(mapa);
+    // Al pasar de hoyo sin datos, el mapa queda donde estaba: el green siguiente suele estar cerca.
+    const v=Object.values(greens).map(g=>centroDe(g)||g.f||g.b).filter(Boolean)[0];
+    if(v)mapa.setView(v,17);
+    mapa.on('click',e=>poner([e.latlng.lat,e.latlng.lng]));
+  }
+  mapa.invalidateSize();centrar();pintarMapa();
+}
+
+document.querySelectorAll('[data-paso]').forEach(b=>b.onclick=()=>cambiar(+b.dataset.paso));
+document.querySelectorAll('#puntos button').forEach(b=>b.onclick=()=>{punto=b.dataset.p;instruccion();pintarMapa()});
+$('abrir').onclick=abrir;
+$('listo').onclick=()=>{$('marcar').hidden=true;pintar()};
+$('aca').onclick=()=>{
+  if(pos.e>12&&!confirm(`El GPS tiene un error de ±${Math.round(pos.e)} m. ¿Guardar igual?`))return;
+  poner(pos.p);
+};
+$('irme').onclick=()=>mapa&&mapa.setView(pos.p,18);
+$('borrar').onclick=()=>{if(confirm(`¿Borrar el green del hoyo ${hoyo}?`)){delete greens[hoyo];punto='f';guardar();pintar();instruccion()}};
+$('datos').onclick=()=>{$('txt').value=JSON.stringify(greens);$('dlgMsg').textContent=`${Object.keys(greens).length} de 18 greens marcados.`;$('dlg').showModal()};
+$('copiar').onclick=async()=>{
+  try{await navigator.clipboard.writeText($('txt').value);$('dlgMsg').textContent='Copiado.'}
+  catch(e){$('txt').select();$('dlgMsg').textContent='Mantené apretado el texto y elegí Copiar.'}
+};
+$('cargar').onclick=()=>{
+  try{
+    const n=validar(JSON.parse($('txt').value)),q=Object.keys(n).length;
+    if(!q)throw 0;
+    if(!confirm(`Se cargan ${q} greens y se reemplazan esos hoyos. ¿Seguimos?`))return;
+    greens={...greens,...n};guardar();pintar();$('dlgMsg').textContent=`${q} greens cargados.`;
+  }catch(e){$('dlgMsg').textContent='Ese texto no tiene greens válidos. Pegalo completo.'}
+};
+
+function seguirGps(){
+  if(!navigator.geolocation||!isSecureContext){errorGps='Abrí la app desde su dirección https para usar el GPS.';return pintar()}
+  navigator.geolocation.watchPosition(
+    p=>{pos={p:[p.coords.latitude,p.coords.longitude],e:p.coords.accuracy,t:Date.now()};errorGps='';pintar()},
+    e=>{errorGps=e.code===1?'Ubicación bloqueada. Habilitala en los ajustes del navegador y recargá.':'Sin señal de GPS por ahora.';pintar()},
+    {enableHighAccuracy:true,maximumAge:0,timeout:20000});
+}
+// Mantiene la pantalla prendida mientras jugás, si el celular lo permite.
+async function despierta(){try{if(document.visibilityState==='visible')await navigator.wakeLock?.request('screen')}catch(e){}}
+document.addEventListener('visibilitychange',despierta);
+document.addEventListener('click',despierta,{once:true});
+setInterval(pintar,5000);
+pintar();seguirGps();
+</script>
+</body>
+</html>
