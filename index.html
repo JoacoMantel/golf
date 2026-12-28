@@ -47,7 +47,8 @@ h1{font-size:36px}
 #aviso{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}
 #aviso h2{font-size:34px}
 #aviso p{color:var(--claro2)}
-#activar{align-self:center;margin-top:10px;padding:8px 24px;background:var(--arena);color:var(--tinta)}
+#salir{align-self:center;background:var(--calle2);min-height:44px;font-size:16px;padding:6px 18px}
+#activar,#probar{align-self:center;margin-top:10px;padding:8px 24px;background:var(--arena);color:var(--tinta)}
 #gps{text-align:center;font-size:16px;color:var(--claro2);min-height:1.35em}
 #gps.mal{color:#ffc2b3;font-weight:600}
 #palo{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:var(--arena);color:var(--tinta);padding:10px 16px}
@@ -108,8 +109,9 @@ input{width:84px;min-height:44px;font:600 19px Barlow,system-ui;text-align:cente
         <p>Frente <b id="dFrente"></b></p>
       </div>
     </section>
-    <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p><button id="activar" hidden>Activar ubicación</button></section>
+    <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p><button id="activar" hidden>Activar ubicación</button><button id="probar">Probar desde acá</button></section>
     <p id="gps" role="status">Buscando GPS…</p>
+    <button id="salir" hidden>Salir de la prueba</button>
     <button id="palo" hidden><b id="paloNombre"></b><span id="paloTxt"></span></button>
   </div>
   <div class="abajo">
@@ -219,7 +221,7 @@ const NOMBRES={f:'frente',c:'centro',b:'fondo'};
 const $=id=>document.getElementById(id);
 
 // propios: greens corregidos a mano; pisan a los fijos.
-let propios={}, golpes={}, palos=null, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', bloqueada=false, vigia=null, punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
+let propios={}, golpes={}, palos=null, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', bloqueada=false, vigia=null, sim=null, punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
 const id=()=>hoyo+(CANCHAS[cancha].alt[hoyo]||'');
 const green=k=>propios[k]||GREENS_FIJOS[k];
 try{
@@ -239,16 +241,26 @@ function metrosValidos(v){return Number.isInteger(v)&&v>=10&&v<=350?v:null}
 // Elige el palo cuya distancia normal queda más cerca del centro del green.
 function sugerir(d,g,largo){
   const bolsa=PALOS.map(([n,m],i)=>({n,m:palos?palos[i]:m})).filter(p=>p.m).sort((a,b)=>b.m-a.m);
-  if(d<=(g.f&&g.b?metros(g.f,g.b)/2:10))return {n:'Putter',t:'Ya estás en el green'};
+  if(d<=(g.f&&g.b?metros(g.f,g.b)/2:10))return {n:'Putter',t:'Ya estás en el green',r:0};
   // El driver solo se sugiere en la salida: sin golpes anotados y cerca del largo del hoyo.
   const salir=!golpes[hoyo]&&d>largo*.75, q=bolsa.filter(p=>p.n!=='Driver'||salir);
   if(!q.length)return null;
   const max=q[0],min=q[q.length-1];
-  if(d>max.m+10)return {n:max.n,t:`Hacés ${max.m} m y te quedan ${Math.round(d-max.m)}`};
-  if(d<min.m-8)return {n:min.n,t:`Golpe suave: ${Math.round(d)} de tus ${min.m} m`};
+  if(d>max.m+10)return {n:max.n,t:`Hacés ${max.m} m y te quedan ${Math.round(d-max.m)}`,r:d-max.m};
+  if(d<min.m-8)return {n:min.n,t:`Golpe suave: ${Math.round(d)} de tus ${min.m} m`,r:3};
   const p=q.reduce((a,b)=>Math.abs(b.m-d)<Math.abs(a.m-d)?b:a),dif=Math.round(p.m-d);
-  return {n:p.n,t:Math.abs(dif)<3?`Hacés ${p.m} m, justo al centro`:`Hacés ${p.m} m, ${Math.abs(dif)} ${dif>0?'más allá':'antes'} del centro`};
+  return {n:p.n,r:Math.abs(p.m-d),t:Math.abs(dif)<3?`Hacés ${p.m} m, justo al centro`:`Hacés ${p.m} m, ${Math.abs(dif)} ${dif>0?'más allá':'antes'} del centro`};
 }
+// Modo prueba: simula la vuelta sin estar en la cancha. Cada golpe avanza lo que rinde el palo sugerido.
+// Los golpes reales quedan guardados aparte y vuelven al salir.
+const largoHoyo=()=>{const k=CANCHAS[cancha];return [...k.ida[salida],...k.vta[salida]][hoyo-1]*.9144};
+function ubicarPrueba(){
+  const h=sim.tiros[hoyo]??=[largoHoyo()],g=green(id()),c=centroDe(g),f=g.f||GREENS_FIJOS[id()].f,q=h[h.length-1]/metros(c,f);
+  pos={p:[c[0]+(f[0]-c[0])*q,c[1]+(f[1]-c[1])*q],e:0,t:Infinity};
+}
+function entrarPrueba(){sim={golpes,real:pos,tiros:{}};golpes={};ubicarPrueba();pintar()}
+function reiniciarPrueba(){if(sim){sim.tiros={};golpes={};ubicarPrueba()}}
+function salirPrueba(){golpes=sim.golpes;pos=sim.real;sim=null;guardar();pintar()}
 function pintarForma(){
   const [a,b,r]=FORMAS[id()],k=r*Math.PI/180,w=Math.hypot(a*Math.cos(k),b*Math.sin(k)),h=Math.hypot(a*Math.sin(k),b*Math.cos(k)),u=Math.max(w,h)/20;
   $('forma').setAttribute('viewBox',`${-w} ${-h} ${2*w} ${2*h}`);
@@ -256,7 +268,7 @@ function pintarForma(){
 }
 
 function guardar(){
-  try{localStorage.setItem(CLAVE,JSON.stringify({propios,golpes,palos:palos&&Object.fromEntries(PALOS.map(([n],i)=>[n,palos[i]])),hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
+  try{localStorage.setItem(CLAVE,JSON.stringify({propios,golpes:sim?sim.golpes:golpes,palos:palos&&Object.fromEntries(PALOS.map(([n],i)=>[n,palos[i]])),hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
 }
 function validar(o){
   const r={};
@@ -285,6 +297,12 @@ function sumar(a,b){
   return r;
 }
 function sumarGolpe(d){
+  if(sim){
+    const h=sim.tiros[hoyo];
+    if(d>0){const g=green(id()),m=metros(pos.p,centroDe(g)),s=sugerir(m,g,largoHoyo());h.push(s?s.r:m)}
+    else if(h.length>1)h.pop();
+    ubicarPrueba();
+  }
   const n=Math.min(99,(golpes[hoyo]||0)+d);
   if(n>0)golpes[hoyo]=n;else delete golpes[hoyo];
   guardar();pintar();
@@ -292,7 +310,7 @@ function sumarGolpe(d){
 function pintarGolpes(){
   const n=golpes[hoyo]||0,t=sumar(1,18);
   $('nGolpes').textContent=n===1?'1 golpe':n?n+' golpes':'Sin golpes';
-  $('total').textContent=!guardaOk?'No se pudo guardar':t.n?`Total ${t.g} (${signo(t.g-t.par)})`:'Tocá + en cada tiro';
+  $('total').textContent=!guardaOk?'No se pudo guardar':t.n?`Total ${t.g} (${signo(t.g-t.par)})`:sim?'Tocá + para pegar':'Tocá + en cada tiro';
   $('menos').disabled=!n;
 }
 function abrirTarjeta(){
@@ -319,8 +337,9 @@ function pintar(){
   if(!pos&&bloqueada){t='Ubicación bloqueada';x='En el iPhone: Ajustes, Privacidad y seguridad, Localización, Sitios web de Safari, Al usar la app. Después volvé acá y tocá el botón.'}
   else if(!pos&&errorGps){t='No encuentro tu ubicación';x='Si estás bajo techo, acercate a una ventana o salí, y probá de nuevo.'}
   else if(!pos){t='Buscando tu ubicación';x='Si el celular te pide permiso, tocá Permitir. Puede tardar unos segundos.'}
-  else if(lejos){t=`Estás a ${(d/1000).toLocaleString('es-AR',{maximumFractionDigits:1})} km`;x='Las distancias aparecen cuando estés en la cancha.'}
+  else if(lejos){t=`Estás a ${(d/1000).toLocaleString('es-AR',{maximumFractionDigits:1})} km`;x='Los metros y el palo aparecen cuando estés en la cancha. Mientras tanto, podés probarla como si estuvieras en la salida.'}
   $('activar').hidden=!!pos;
+  $('salir').hidden=!sim;
   $('aviso').hidden=!t;$('medidas').hidden=!!t;
   $('avisoTit').textContent=t;$('avisoTxt').textContent=x;
   $('ajustes').textContent=`Cancha ${cancha}, salidas ${SALIDAS[salida]}`;
@@ -330,12 +349,12 @@ function pintar(){
   if(!t)pintarForma();
   if(!t)for(const [id,q] of [['dFrente',g.f],['dCentro',c],['dFondo',g.b]])$(id).textContent=q?Math.round(metros(pos.p,q)):'–';
   const viejo=pos&&Date.now()-pos.t>20000, e=$('gps');
-  e.className=errorGps||viejo?'mal':'';
-  e.textContent=errorGps||(!pos?'Buscando GPS…':viejo?'Señal de GPS perdida: distancia desactualizada':`GPS con error de ±${Math.round(pos.e)} m`);
+  e.className=!sim&&(errorGps||viejo)?'mal':'';
+  e.textContent=sim?'Modo prueba: cada + pega el tiro sugerido':errorGps||(!pos?'Buscando GPS…':viejo?'Señal de GPS perdida: distancia desactualizada':`GPS con error de ±${Math.round(pos.e)} m`);
   if(!$('marcar').hidden)pintarMapa();
 }
 
-function cambiar(n){hoyo=(hoyo-1+n+18)%18+1;punto='f';guardar();pintar();centrar()}
+function cambiar(n){hoyo=(hoyo-1+n+18)%18+1;punto='f';if(sim)ubicarPrueba();guardar();pintar();centrar()}
 function poner(p){
   // Se corrige el green completo: parte de los puntos actuales y cambia el elegido.
   const k=id();
@@ -350,7 +369,7 @@ function pintarMapa(){
     const n=NOMBRES[b.dataset.p];b.textContent=n[0].toUpperCase()+n.slice(1);
   });
   $('aca').textContent=`Guardar ${NOMBRES[punto]} donde estoy parado`;
-  $('aca').disabled=$('irme').disabled=!pos;
+  $('irme').disabled=!pos;$('aca').disabled=!pos||!!sim;
   $('borrar').disabled=!propios[id()];
   if(!mapa)return;
   marcas.forEach(m=>m.remove());marcas=[];
@@ -393,8 +412,8 @@ document.querySelectorAll('#puntos button').forEach(b=>b.onclick=()=>{punto=b.da
 for(const n in CANCHAS)$('cancha').add(new Option(n,n));
 for(const n in SALIDAS)$('salida').add(new Option(SALIDAS[n][0].toUpperCase()+SALIDAS[n].slice(1),n));
 $('cancha').value=cancha;$('salida').value=salida;
-$('cancha').onchange=e=>{cancha=e.target.value;guardar();pintar()};
-$('salida').onchange=e=>{salida=e.target.value;guardar();pintar()};
+$('cancha').onchange=e=>{cancha=e.target.value;reiniciarPrueba();guardar();pintar()};
+$('salida').onchange=e=>{salida=e.target.value;reiniciarPrueba();guardar();pintar()};
 $('mas').onclick=()=>sumarGolpe(1);
 $('menos').onclick=()=>sumarGolpe(-1);
 $('verTarjeta').onclick=abrirTarjeta;
@@ -411,7 +430,7 @@ $('guardarPalos').onclick=()=>{
   if(!v.some(Boolean)){$('palosMsg').textContent='Cargá al menos un palo.';return}
   palos=v.map(t=>t?+t:null);guardar();pintar();$('dlgPalos').close();
 };
-$('nueva').onclick=()=>{if(confirm('Se borran los golpes de esta vuelta y volvés al hoyo 1. ¿Empezamos otra?')){golpes={};hoyo=1;guardar();pintar();$('dlgTarjeta').close()}};
+$('nueva').onclick=()=>{if(confirm('Se borran los golpes de esta vuelta y volvés al hoyo 1. ¿Empezamos otra?')){golpes={};hoyo=1;if(sim){sim.tiros={};ubicarPrueba()}guardar();pintar();$('dlgTarjeta').close()}};
 $('abrir').onclick=abrir;
 $('listo').onclick=()=>{$('marcar').hidden=true;pintar()};
 $('aca').onclick=()=>{
@@ -435,7 +454,9 @@ $('cargar').onclick=()=>{
 };
 
 function llegoGps(p){
-  pos={p:[p.coords.latitude,p.coords.longitude],e:p.coords.accuracy,t:Date.now()};errorGps='';bloqueada=false;pintar();
+  const n={p:[p.coords.latitude,p.coords.longitude],e:p.coords.accuracy,t:Date.now()};
+  if(sim)sim.real=n;else pos=n;
+  errorGps='';bloqueada=false;pintar();
 }
 function falloGps(e){
   bloqueada=e.code===1;
@@ -452,8 +473,10 @@ function seguirGps(){
   vigia=navigator.geolocation.watchPosition(llegoGps,falloGps,{enableHighAccuracy:true,maximumAge:0,timeout:20000});
 }
 $('activar').onclick=seguirGps;
+$('probar').onclick=entrarPrueba;
+$('salir').onclick=salirPrueba;
 // Al volver de Ajustes o de otra app, retoma el GPS si no estaba andando.
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&(!pos||Date.now()-pos.t>10000))seguirGps()});
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'&&!sim&&(!pos||Date.now()-pos.t>10000))seguirGps()});
 // Mantiene la pantalla prendida mientras jugás, si el celular lo permite.
 async function despierta(){try{if(document.visibilityState==='visible')await navigator.wakeLock?.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',despierta);
