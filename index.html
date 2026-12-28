@@ -34,6 +34,9 @@ h1{font-size:28px;line-height:1.1}
 #aviso p{color:var(--suave)}
 #gps{text-align:center;min-height:1.4em}
 #gps.mal{color:var(--bandera);font-weight:600}
+.elegir label{flex:1;font-size:16px;color:var(--suave)}
+select{display:block;width:100%;min-height:46px;margin-top:2px;padding:0 10px;font:600 17px system-ui;color:var(--tinta);background:#fff;border:2px solid var(--linea);border-radius:10px}
+.num{width:24px;height:24px;border-radius:50%;background:#10231acc;color:#fff;font:600 13px/24px system-ui;text-align:center}
 .fila{display:flex;gap:10px}.fila button{flex:1}
 #marcar{position:fixed;inset:0;background:var(--papel);display:flex;flex-direction:column;z-index:5}
 #marcar .panel{padding:10px 14px;display:flex;flex-direction:column;gap:10px}
@@ -60,6 +63,10 @@ textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;b
     <div><h1 id="nombre"></h1><p id="ficha"></p></div>
     <button data-paso="1" aria-label="Hoyo siguiente">›</button>
   </div>
+  <div class="fila elegir">
+    <label>Cancha <select id="cancha"></select></label>
+    <label>Salidas <select id="salida"></select></label>
+  </div>
   <section id="medidas" hidden>
     <div class="lado"><span>Fondo</span><b id="dFondo"></b></div>
     <div class="centro"><b id="dCentro"></b><span>metros al centro</span></div>
@@ -68,7 +75,7 @@ textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;b
   <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p></section>
   <p id="gps" role="status">Buscando GPS…</p>
   <div class="fila">
-    <button id="abrir" class="lleno">Marcar green</button>
+    <button id="abrir" class="lleno">Ver green</button>
     <button id="datos">Copia de datos</button>
   </div>
 </main>
@@ -88,42 +95,82 @@ textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;b
   <div id="mapa"></div>
   <div class="panel">
     <button id="aca">Guardar donde estoy parado</button>
-    <div class="fila"><button id="irme">Ir a mi posición</button><button id="borrar">Borrar hoyo</button><button id="listo" class="lleno">Listo</button></div>
+    <div class="fila"><button id="irme">Ir a mi posición</button><button id="borrar">Volver al original</button><button id="listo" class="lleno">Listo</button></div>
   </div>
 </section>
 
 <dialog id="dlg"><form method="dialog">
   <h2>Copia de datos</h2>
-  <p>Este texto guarda todos los greens. Copialo para tener un respaldo, o pegá uno y tocá Cargar.</p>
+  <p>Este texto guarda los greens que corregiste a mano. Copialo para tener un respaldo, o pegá uno y tocá Cargar.</p>
   <textarea id="txt" aria-label="Datos de los greens" spellcheck="false"></textarea>
   <p id="dlgMsg" role="status"></p>
   <div class="fila"><button type="button" id="copiar">Copiar</button><button type="button" id="cargar">Cargar</button><button class="lleno">Cerrar</button></div>
 </form></dialog>
 
 <script>
-// Tarjeta: [par, yardas azules]. Fuente: Hole19, combinación "Amarilla".
-const TARJETA=[[5,505],[4,403],[4,314],[3,170],[4,293],[5,449],[4,364],[3,196],[4,310],
-               [4,375],[4,368],[3,183],[4,381],[5,433],[3,119],[4,359],[3,146],[4,288]];
-// Greens fijos (se completan cuando estén relevados): {"1":{f:[lat,lng],c:[lat,lng],b:[lat,lng]}}
-const GREENS_FIJOS={};
+// Tarjetas oficiales del club (sanjorgegolf.com.ar), en yardas. az: azules, bl: blancas, ro: rojas.
+// alt: qué green usa cada hoyo que tiene dos (L: largo, C: corto).
+const V1={az:[410,402,200,417,474,165,393,160,315],bl:[396,390,189,405,459,156,385,150,290],ro:[375,345,172,356,412,129,340,145,252]};
+const I2={az:[552,441,343,186,320,491,398,214,339],bl:[538,415,333,167,310,471,365,198,326],ro:[502,328,310,150,288,451,330,161,309]};
+const CANCHAS={
+  Blanca:{par:'544345444443453434',alt:{8:'L',9:'L',15:'L'},ida:{az:[552,441,343,205,340,491,398,270,339],bl:[538,415,333,167,333,471,365,260,326],ro:[502,328,310,150,318,451,330,233,309]},vta:V1},
+  Negra:{par:'544345444443453544',alt:{8:'L',9:'L',15:'L'},ida:{az:[552,441,343,205,340,491,437,270,339],bl:[538,415,333,186,333,471,398,260,326],ro:[502,398,310,150,318,451,365,233,309]},vta:{az:[410,402,200,424,490,165,480,312,315],bl:[396,390,189,415,470,156,475,298,290],ro:[375,345,172,356,412,129,385,266,252]}},
+  Azul:{par:'544345434443453544',alt:{8:'C',9:'L',15:'L'},ida:I2,vta:{az:[410,402,200,424,474,165,480,312,315],bl:[396,390,189,415,459,156,475,298,290],ro:[375,345,172,356,412,129,385,266,252]}},
+  Amarilla:{par:'544345434443453434',alt:{8:'C',9:'L',15:'C'},ida:I2,vta:{az:[410,402,200,417,474,130,393,160,315],bl:[396,390,189,405,459,125,385,150,290],ro:[375,345,172,356,412,116,340,145,252]}},
+  Roja:{par:'544344443443453434',alt:{8:'L',9:'C',15:'L'},ida:{az:[552,441,343,205,340,345,398,270,145],bl:[538,415,333,167,333,333,365,260,137],ro:[502,328,310,150,318,303,330,233,100]},vta:V1}};
+const SALIDAS={az:'azules',bl:'blancas',ro:'rojas'};
+// Medidos sobre la imagen satelital de Esri y numerados con el plano del club. f: frente, c: centro, b: fondo.
+const GREENS_FIJOS={
+ '1':{"f":[-34.571315,-58.633968],"c":[-34.571392,-58.634017],"b":[-34.57147,-58.634066]},
+ '2':{"f":[-34.569167,-58.637719],"c":[-34.569075,-58.637868],"b":[-34.568983,-58.638017]},
+ '3':{"f":[-34.56899,-58.635687],"c":[-34.569021,-58.635594],"b":[-34.569052,-58.6355]},
+ '4':{"f":[-34.570319,-58.634923],"c":[-34.570375,-58.634844],"b":[-34.570432,-58.634765]},
+ '5':{"f":[-34.568189,-58.634808],"c":[-34.568066,-58.634827],"b":[-34.567943,-58.634846]},
+ '6':{"f":[-34.567864,-58.63807],"c":[-34.567834,-58.638186],"b":[-34.567804,-58.638301]},
+ '7':{"f":[-34.566891,-58.634634],"c":[-34.566875,-58.634489],"b":[-34.566859,-58.634345]},
+ '8L':{"f":[-34.568951,-58.633054],"c":[-34.569097,-58.63309],"b":[-34.569243,-58.633127]},
+ '8C':{"f":[-34.568989,-58.633693],"c":[-34.569083,-58.633682],"b":[-34.569178,-58.633672]},
+ '9L':{"f":[-34.568106,-58.631336],"c":[-34.568052,-58.631249],"b":[-34.567999,-58.631162]},
+ '9C':{"f":[-34.568131,-58.632032],"c":[-34.568052,-58.63196],"b":[-34.567973,-58.631888]},
+ '10':{"f":[-34.566667,-58.633952],"c":[-34.56663,-58.634066],"b":[-34.566593,-58.63418]},
+ '11':{"f":[-34.565687,-58.62986],"c":[-34.56565,-58.629752],"b":[-34.565614,-58.629643]},
+ '12':{"f":[-34.56693,-58.631342],"c":[-34.566966,-58.631436],"b":[-34.567003,-58.631529]},
+ '13':{"f":[-34.564772,-58.628463],"c":[-34.5647,-58.6284],"b":[-34.564628,-58.628338]},
+ '14':{"f":[-34.567516,-58.630251],"c":[-34.567579,-58.630316],"b":[-34.567642,-58.630382]},
+ '15L':{"f":[-34.566484,-58.628353],"c":[-34.566452,-58.628279],"b":[-34.566419,-58.628206]},
+ '15C':{"f":[-34.567289,-58.628424],"c":[-34.567303,-58.628319],"b":[-34.567316,-58.628215]},
+ '16':{"f":[-34.564334,-58.627714],"c":[-34.564247,-58.627709],"b":[-34.56416,-58.627705]},
+ '17':{"f":[-34.567903,-58.627583],"c":[-34.567986,-58.627578],"b":[-34.568069,-58.627573]},
+ '18':{"f":[-34.567721,-58.629974],"c":[-34.567704,-58.630094],"b":[-34.567686,-58.630215]}};
 const CENTRO_INICIAL=[-34.5685,-58.6303]; // San Jorge Golf Club
-const CLAVE='algreen-sanjorge-v1';
+const CLAVE='algreen-sanjorge-v2';
 const NOMBRES={f:'frente',c:'centro',b:'fondo'};
 const $=id=>document.getElementById(id);
 
-let greens={...GREENS_FIJOS}, hoyo=1, pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
+// propios: greens corregidos a mano; pisan a los fijos.
+let propios={}, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
+const id=()=>hoyo+(CANCHAS[cancha].alt[hoyo]||'');
+const green=k=>propios[k]||GREENS_FIJOS[k];
 try{
   const g=JSON.parse(localStorage.getItem(CLAVE)||'null');
-  if(g){greens={...greens,...validar(g.greens)};hoyo=TARJETA[g.hoyo-1]?g.hoyo:1}
+  if(g){propios=validar(g.propios);hoyo=g.hoyo>=1&&g.hoyo<=18?g.hoyo:1;if(CANCHAS[g.cancha])cancha=g.cancha;if(SALIDAS[g.salida])salida=g.salida}
+  else{
+    // Versión anterior: conserva lo marcado a mano solo si cae sobre el green que corresponde.
+    const v=JSON.parse(localStorage.getItem('algreen-sanjorge-v1')||'null');
+    for(const h in v?.greens||{})for(const k of [h,h+'L',h+'C']){
+      const c=GREENS_FIJOS[k]&&centroDe(v.greens[h]);
+      if(c&&metros(c,GREENS_FIJOS[k].c)<20)Object.assign(propios,validar({[k]:v.greens[h]}));
+    }
+  }
 }catch(e){}
 
 function guardar(){
-  try{localStorage.setItem(CLAVE,JSON.stringify({greens,hoyo}));guardaOk=true}catch(e){guardaOk=false}
+  try{localStorage.setItem(CLAVE,JSON.stringify({propios,hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
 }
 function validar(o){
   const r={};
   for(const h in o||{}){
-    if(!TARJETA[h-1])continue;
+    if(!GREENS_FIJOS[h])continue;
     for(const p of ['f','c','b']){
       const v=o[h][p];
       if(Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)&&Math.abs(v[0])<=90&&Math.abs(v[1])<=180)(r[h]??={})[p]=v;
@@ -139,51 +186,51 @@ function metros(a,b){
 function centroDe(g){return g.c||(g.f&&g.b?[(g.f[0]+g.b[0])/2,(g.f[1]+g.b[1])/2]:null)}
 
 function pintar(){
-  const [par,yd]=TARJETA[hoyo-1],g=greens[hoyo]||{},c=centroDe(g);
+  const k=CANCHAS[cancha],par=k.par[hoyo-1],yd=[...k.ida[salida],...k.vta[salida]][hoyo-1],g=green(id()),c=centroDe(g);
   $('nombre').textContent=$('nombre2').textContent='Hoyo '+hoyo;
   $('ficha').textContent=`Par ${par}, ${Math.round(yd*.9144)} m`;
   const ref=c||g.f||g.b, d=pos&&ref?metros(pos.p,ref):null, lejos=d>1500;
   let t='',x='';
-  if(!ref){t='Falta marcar este green';x='Marcalo desde tu casa en la foto satelital, o en la cancha parado sobre el green.'}
-  else if(!pos){t='Esperando tu ubicación';x='Permití el acceso a la ubicación cuando el celular lo pida.'}
+  if(!pos){t='Esperando tu ubicación';x='Permití el acceso a la ubicación cuando el celular lo pida.'}
   else if(lejos){t=`Estás a ${(d/1000).toLocaleString('es-AR',{maximumFractionDigits:1})} km`;x='Las distancias aparecen cuando estés en la cancha.'}
   $('aviso').hidden=!t;$('medidas').hidden=!!t;
   $('avisoTit').textContent=t;$('avisoTxt').textContent=x;
   if(!t)for(const [id,q] of [['dFrente',g.f],['dCentro',c],['dFondo',g.b]])$(id).textContent=q?Math.round(metros(pos.p,q)):'–';
-  $('abrir').textContent=ref?'Editar green':'Marcar green';
   const viejo=pos&&Date.now()-pos.t>20000, e=$('gps');
   e.className=errorGps||viejo?'mal':'';
   e.textContent=errorGps||(!pos?'Buscando GPS…':viejo?'Señal de GPS perdida: distancia desactualizada':`GPS con error de ±${Math.round(pos.e)} m`);
   if(!$('marcar').hidden)pintarMapa();
 }
 
-function cambiar(n){hoyo=(hoyo-1+n+18)%18+1;punto=falta()||'c';guardar();pintar();centrar()}
-function falta(){const g=greens[hoyo]||{};return ['f','c','b'].find(p=>!g[p])}
+function cambiar(n){hoyo=(hoyo-1+n+18)%18+1;punto='f';guardar();pintar();centrar()}
 function poner(p){
-  (greens[hoyo]??={})[punto]=p.map(v=>+v.toFixed(6));
-  const hecho=punto;punto=falta()||punto;guardar();pintar();
+  // Se corrige el green completo: parte de los puntos actuales y cambia el elegido.
+  const k=id();
+  propios[k]={...green(k),[punto]:p.map(v=>+v.toFixed(6))};
+  const hecho=punto;punto={f:'c',c:'b',b:'b'}[punto];guardar();pintar();
   $('ayuda').textContent=!guardaOk?'El navegador no dejó guardar. Hacé una copia de datos antes de salir.'
-    :`Guardado el ${NOMBRES[hecho]}. `+(falta()?`Ahora tocá el ${NOMBRES[punto]}.`:'Green completo.');
+    :`Corregido el ${NOMBRES[hecho]}. `+(hecho==='b'?'Green completo.':`Si hace falta, tocá el ${NOMBRES[punto]}.`);
 }
 function pintarMapa(){
   document.querySelectorAll('#puntos button').forEach(b=>{
     b.setAttribute('aria-pressed',b.dataset.p===punto);
-    const n=NOMBRES[b.dataset.p];b.textContent=n[0].toUpperCase()+n.slice(1)+(greens[hoyo]?.[b.dataset.p]?' ✓':'');
+    const n=NOMBRES[b.dataset.p];b.textContent=n[0].toUpperCase()+n.slice(1);
   });
   $('aca').textContent=`Guardar ${NOMBRES[punto]} donde estoy parado`;
   $('aca').disabled=$('irme').disabled=!pos;
-  $('borrar').disabled=!greens[hoyo];
+  $('borrar').disabled=!propios[id()];
   if(!mapa)return;
   marcas.forEach(m=>m.remove());marcas=[];
-  for(const p in greens[hoyo]||{})marcas.push(L.marker(greens[hoyo][p],{interactive:false,icon:L.divIcon({className:'',html:`<div class="pin">${{f:'Fr',c:'C',b:'Fo'}[p]}</div>`,iconSize:[28,28]})}).addTo(mapa));
+  for(const k in GREENS_FIJOS)if(k!==id())marcas.push(L.marker(centroDe(green(k))||GREENS_FIJOS[k].c,{interactive:false,icon:L.divIcon({className:'',html:`<div class="num">${parseInt(k)}</div>`,iconSize:[24,24]})}).addTo(mapa));
+  const g=green(id());
+  for(const p in g)marcas.push(L.marker(g[p],{interactive:false,icon:L.divIcon({className:'',html:`<div class="pin">${{f:'Fr',c:'C',b:'Fo'}[p]}</div>`,iconSize:[28,28]})}).addTo(mapa));
   if(pos){yo?yo.setLatLng(pos.p):yo=L.circleMarker(pos.p,{radius:8,color:'#fff',weight:3,fillColor:'#1769d2',fillOpacity:1,interactive:false}).addTo(mapa)}
 }
-function instruccion(){$('ayuda').textContent=`Tocá en la foto el ${NOMBRES[punto]} del green. El frente es el borde por donde llegás.`}
+function instruccion(){$('ayuda').textContent=`Este es el green del ${hoyo}. Si está corrido, elegí un punto y tocá el lugar correcto en la foto.`}
 function centrar(){
   if($('marcar').hidden)return;
   instruccion();
-  const g=greens[hoyo],c=g&&(centroDe(g)||g.f||g.b);
-  if(mapa&&c)mapa.setView(c,19);
+  if(mapa)mapa.setView(centroDe(green(id())),18);
 }
 function cargarLeaflet(){
   if(window.L)return Promise.resolve();
@@ -194,7 +241,7 @@ function cargarLeaflet(){
     pedir('script',{src:base+'.js',integrity:'sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo='})]);
 }
 async function abrir(){
-  $('marcar').hidden=false;punto=falta()||'c';instruccion();pintar();
+  $('marcar').hidden=false;punto='f';instruccion();pintar();
   if(!mapa){
     $('mapa').innerHTML='<p>Cargando mapa…</p>';
     try{await cargarLeaflet()}catch(e){
@@ -203,9 +250,6 @@ async function abrir(){
     $('mapa').innerHTML='';
     mapa=L.map('mapa',{maxZoom:21}).setView(CENTRO_INICIAL,16);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}).addTo(mapa);
-    // Al pasar de hoyo sin datos, el mapa queda donde estaba: el green siguiente suele estar cerca.
-    const v=Object.values(greens).map(g=>centroDe(g)||g.f||g.b).filter(Boolean)[0];
-    if(v)mapa.setView(v,17);
     mapa.on('click',e=>poner([e.latlng.lat,e.latlng.lng]));
   }
   mapa.invalidateSize();centrar();pintarMapa();
@@ -213,6 +257,11 @@ async function abrir(){
 
 document.querySelectorAll('[data-paso]').forEach(b=>b.onclick=()=>cambiar(+b.dataset.paso));
 document.querySelectorAll('#puntos button').forEach(b=>b.onclick=()=>{punto=b.dataset.p;instruccion();pintarMapa()});
+for(const n in CANCHAS)$('cancha').add(new Option(n,n));
+for(const n in SALIDAS)$('salida').add(new Option(SALIDAS[n][0].toUpperCase()+SALIDAS[n].slice(1),n));
+$('cancha').value=cancha;$('salida').value=salida;
+$('cancha').onchange=e=>{cancha=e.target.value;guardar();pintar()};
+$('salida').onchange=e=>{salida=e.target.value;guardar();pintar()};
 $('abrir').onclick=abrir;
 $('listo').onclick=()=>{$('marcar').hidden=true;pintar()};
 $('aca').onclick=()=>{
@@ -220,8 +269,8 @@ $('aca').onclick=()=>{
   poner(pos.p);
 };
 $('irme').onclick=()=>mapa&&mapa.setView(pos.p,18);
-$('borrar').onclick=()=>{if(confirm(`¿Borrar el green del hoyo ${hoyo}?`)){delete greens[hoyo];punto='f';guardar();pintar();instruccion()}};
-$('datos').onclick=()=>{$('txt').value=JSON.stringify(greens);$('dlgMsg').textContent=`${Object.keys(greens).length} de 18 greens marcados.`;$('dlg').showModal()};
+$('borrar').onclick=()=>{if(confirm(`¿Volver el green del hoyo ${hoyo} a su posición original?`)){delete propios[id()];punto='f';guardar();pintar();instruccion()}};
+$('datos').onclick=()=>{$('txt').value=JSON.stringify(propios);$('dlgMsg').textContent=`${Object.keys(propios).length} greens corregidos a mano.`;$('dlg').showModal()};
 $('copiar').onclick=async()=>{
   try{await navigator.clipboard.writeText($('txt').value);$('dlgMsg').textContent='Copiado.'}
   catch(e){$('txt').select();$('dlgMsg').textContent='Mantené apretado el texto y elegí Copiar.'}
@@ -231,7 +280,7 @@ $('cargar').onclick=()=>{
     const n=validar(JSON.parse($('txt').value)),q=Object.keys(n).length;
     if(!q)throw 0;
     if(!confirm(`Se cargan ${q} greens y se reemplazan esos hoyos. ¿Seguimos?`))return;
-    greens={...greens,...n};guardar();pintar();$('dlgMsg').textContent=`${q} greens cargados.`;
+    propios={...propios,...n};guardar();pintar();$('dlgMsg').textContent=`${q} greens cargados.`;
   }catch(e){$('dlgMsg').textContent='Ese texto no tiene greens válidos. Pegalo completo.'}
 };
 
