@@ -3,104 +3,134 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f3f5ea">
+<meta name="theme-color" content="#0d3a29">
 <meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Al green">
+<link rel="apple-touch-icon" href="icono.png">
+<link rel="icon" href="icono.png">
 <title>Al green</title>
 <style>
-:root{--papel:#f3f5ea;--tinta:#10231a;--suave:#4b5f53;--linea:#c3ccb8;--pasto:#1c6b41;--bandera:#c8321f}
+@font-face{font-family:"Barlow Condensed";font-weight:600;font-display:swap;src:url(fuentes/barlow-condensed-latin-600-normal.woff2) format("woff2")}
+@font-face{font-family:"Barlow Condensed";font-weight:700;font-display:swap;src:url(fuentes/barlow-condensed-latin-700-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:500;font-display:swap;src:url(fuentes/barlow-latin-500-normal.woff2) format("woff2")}
+@font-face{font-family:Barlow;font-weight:600;font-display:swap;src:url(fuentes/barlow-latin-600-normal.woff2) format("woff2")}
+:root{--calle:#0d3a29;--calle2:#1b5139;--green:#a5d884;--arena:#f3dfae;--bandera:#ff5436;--rojo:#b92c12;--papel:#f1f6ea;--tinta:#0b2419;--suave:#456052;--linea:#c2d1b9;--claro:#f7faf0;--claro2:#bfd6c4;
+--cond:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
 *{box-sizing:border-box;margin:0}
 [hidden]{display:none!important}
-html,body{height:100%}
-body{background:var(--papel);color:var(--tinta);font:17px/1.4 system-ui,-apple-system,Roboto,sans-serif;-webkit-text-size-adjust:100%}
-button{font:inherit;font-weight:600;color:inherit;background:none;border:2px solid var(--tinta);border-radius:12px;min-height:50px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
-button:focus-visible{outline:3px solid var(--bandera);outline-offset:2px}
+html{background:var(--calle);-webkit-text-size-adjust:100%}
+body{color:var(--tinta);font:500 17px/1.35 Barlow,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+h1,h2{font-family:var(--cond);font-weight:700;line-height:1.05}
+button{font:600 17px/1.15 Barlow,system-ui,sans-serif;color:inherit;background:#fff;border:0;border-radius:14px;min-height:50px;padding:8px 14px;cursor:pointer;touch-action:manipulation}
+button:active{filter:brightness(.9)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--bandera);outline-offset:2px}
 button:disabled{opacity:.4}
-.lleno{background:var(--pasto);border-color:var(--pasto);color:#fff}
-#juego{min-height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
-.hoyo{display:flex;align-items:center;justify-content:space-between;gap:12px}
-.hoyo button{width:60px;font-size:26px;line-height:1;padding:0}
-.hoyo div{text-align:center}
-h1{font-size:28px;line-height:1.1}
-.hoyo p,#gps{color:var(--suave);font-size:16px}
-#medidas{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
-.lado{display:flex;justify-content:space-between;align-items:baseline;padding:5px 4px;font-size:19px}
-.lado b{font-size:44px;line-height:1}
-.centro{border-block:2px solid var(--linea);padding:8px 0 10px}
-.centro b{display:block;font-size:clamp(84px,min(38vw,17vh),176px);line-height:.95;letter-spacing:-.04em}
-.centro span{font-size:19px}
-#aviso{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
-#aviso h2{font-size:26px;line-height:1.2}
-#aviso p{color:var(--suave)}
-#gps{text-align:center;min-height:1.4em}
-#gps.mal{color:var(--bandera);font-weight:600}
-.elegir label{flex:1;line-height:1.2;font-size:16px;color:var(--suave)}
-select{display:block;width:100%;min-height:46px;margin-top:2px;padding:0 10px;font:600 17px system-ui;color:var(--tinta);background:#fff;border:2px solid var(--linea);border-radius:10px}
-.num{width:24px;height:24px;border-radius:50%;background:#10231acc;color:#fff;font:600 13px/24px system-ui;text-align:center}
-.golpes{display:flex;align-items:center;gap:12px;border:2px solid var(--linea);border-radius:16px;padding:8px}
-.golpes button{width:72px;min-height:56px;font-size:30px;line-height:1;padding:0}
+.lleno{background:var(--calle);color:var(--claro)}
+#juego{min-height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column}
+.campo{flex:1;display:flex;flex-direction:column;gap:8px;color:var(--claro);padding:calc(12px + env(safe-area-inset-top)) 16px 16px}
+.hoyo{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.hoyo>button{width:56px;padding:0;display:grid;place-items:center}
+.hoyo svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.hoyo>div{text-align:center}
+.campo .hoyo>button{background:var(--calle2)}
+h1{font-size:36px}
+#ficha{font-size:18px;color:var(--claro2)}
+#ajustes{align-self:center;background:none;min-height:40px;padding:4px 12px;font-size:16px;color:var(--claro2);text-decoration:underline;text-underline-offset:4px;text-decoration-thickness:1px}
+#medidas{flex:1;display:grid;grid-template-columns:minmax(0,1fr) 118px;gap:8px;align-items:center;font-variant-numeric:tabular-nums}
+.centro b{display:block;font:700 clamp(120px,min(46vw,29vh),220px)/.8 var(--cond);letter-spacing:-.025em}
+.centro span{display:block;margin-top:14px;font-size:19px;color:var(--claro2)}
+.lateral{display:flex;flex-direction:column;align-items:center;gap:6px}
+.lateral p{display:flex;align-items:baseline;gap:7px;font-size:17px;color:var(--claro2)}
+.lateral b{font:700 36px/1 var(--cond);color:var(--claro)}
+#forma{width:112px;height:clamp(84px,17vh,136px);overflow:visible}
+#aviso{flex:1;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}
+#aviso h2{font-size:34px}
+#aviso p{color:var(--claro2)}
+#gps{text-align:center;font-size:16px;color:var(--claro2);min-height:1.35em}
+#gps.mal{color:#ffc2b3;font-weight:600}
+#palo{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;text-align:left;background:var(--arena);color:var(--tinta);padding:10px 16px}
+#palo b{font:700 32px/1 var(--cond);white-space:nowrap}
+#palo span{font-size:16px;font-weight:500;line-height:1.25;text-align:right}
+.abajo{background:var(--papel);border-radius:24px 24px 0 0;padding:14px 16px calc(14px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:12px}
+.golpes{display:flex;align-items:center;gap:12px}
+.golpes button{width:84px;min-height:60px;padding:0;font:600 40px/1 var(--cond)}
 .golpes div{flex:1;text-align:center;font-variant-numeric:tabular-nums}
-.golpes b{display:block;font-size:22px;line-height:1.2}
+.golpes b{display:block;font:700 30px/1.05 var(--cond)}
 .golpes span{font-size:16px;color:var(--suave)}
-table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:center}
-th,td{padding:4px;border-bottom:1px solid var(--linea)}
-thead th{font-size:16px;color:var(--suave);font-weight:600}
-.suma th,.suma td{font-weight:700;background:#e4e9d6}
-.fila{display:flex;gap:10px}.fila button{flex:1}
+.fila{display:flex;gap:8px}.fila button{flex:1}
+label{font-size:16px;color:var(--suave)}
+select{display:block;width:100%;min-height:50px;margin-top:4px;padding:0 12px;font:600 18px Barlow,system-ui;color:var(--tinta);background:#fff;border:1px solid var(--linea);border-radius:12px}
 #marcar{position:fixed;inset:0;background:var(--papel);display:flex;flex-direction:column;z-index:5}
 #marcar .panel{padding:10px 14px;display:flex;flex-direction:column;gap:10px}
 #marcar .panel:first-child{padding-top:calc(10px + env(safe-area-inset-top))}
 #marcar .panel:last-child{padding-bottom:calc(12px + env(safe-area-inset-bottom))}
-#marcar .hoyo button{width:52px}
-#marcar h2{font-size:22px}
+#marcar h2{font-size:28px}
 #puntos button{padding:6px 4px}
-#puntos button[aria-pressed=true]{background:var(--tinta);color:var(--papel)}
+#puntos button[aria-pressed=true]{background:var(--calle);color:var(--claro)}
 #mapa{flex:1;min-height:0;background:#d5dccb;position:relative;z-index:0}
 #mapa>p{padding:24px;text-align:center}
-#ayuda{height:2.8em;font-size:16px;color:var(--suave)}
-.pin{width:28px;height:28px;border-radius:50%;background:var(--bandera);border:3px solid #fff;color:#fff;font:700 13px/22px system-ui;text-align:center}
-dialog{border:0;border-radius:16px;padding:20px;width:min(92vw,440px);margin:auto;background:var(--papel);color:var(--tinta)}
-dialog::backdrop{background:#10231a99}
-dialog form{display:flex;flex-direction:column;gap:12px}
-textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;border:2px solid var(--linea);border-radius:10px;background:#fff;color:var(--tinta)}
+#ayuda{height:2.7em;font-size:16px;color:var(--suave)}
+.pin{width:28px;height:28px;border-radius:50%;background:var(--rojo);border:3px solid #fff;color:#fff;font:600 13px/22px Barlow,system-ui;text-align:center}
+.num{width:24px;height:24px;border-radius:50%;background:#0b2419cc;color:#fff;font:600 13px/24px Barlow,system-ui;text-align:center}
+dialog{border:0;border-radius:22px;padding:20px;width:min(92vw,440px);max-height:88dvh;margin:auto;background:var(--papel);color:var(--tinta)}
+dialog::backdrop{background:#06180fb3}
+dialog form{display:flex;flex-direction:column;gap:14px}
+dialog h2{font-size:30px}
+textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;border:1px solid var(--linea);border-radius:12px;background:#fff;color:var(--tinta)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:center}
+th,td{padding:5px 4px;border-bottom:1px solid var(--linea)}
+thead th{font-size:16px;color:var(--suave);font-weight:600}
+.suma th,.suma td{font-weight:600;background:#dcebcd}
+#listaPalos{display:flex;flex-direction:column}
+#listaPalos label{display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:18px;color:var(--tinta);padding:5px 0;border-bottom:1px solid var(--linea)}
+#listaPalos span{display:flex;align-items:center;gap:8px;color:var(--suave)}
+input{width:84px;min-height:44px;font:600 19px Barlow,system-ui;text-align:center;color:var(--tinta);background:#fff;border:1px solid var(--linea);border-radius:10px}
+.pie{position:sticky;bottom:-20px;background:var(--papel);padding:10px 0 20px;margin-bottom:-20px}
+@media(max-height:620px){h1{font-size:30px}#ajustes{min-height:34px}.golpes button{min-height:52px}.abajo{gap:9px;padding-top:10px}.campo{gap:4px;padding-bottom:10px}}
 </style>
 </head>
 <body>
 <main id="juego">
-  <div class="hoyo">
-    <button data-paso="-1" aria-label="Hoyo anterior">‹</button>
-    <div><h1 id="nombre"></h1><p id="ficha"></p></div>
-    <button data-paso="1" aria-label="Hoyo siguiente">›</button>
+  <div class="campo">
+    <div class="hoyo">
+      <button data-paso="-1" aria-label="Hoyo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div><h1 id="nombre"></h1><p id="ficha"></p></div>
+      <button data-paso="1" aria-label="Hoyo siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+    </div>
+    <button id="ajustes"></button>
+    <section id="medidas" hidden>
+      <div class="centro"><b id="dCentro"></b><span>metros al centro</span></div>
+      <div class="lateral">
+        <p>Fondo <b id="dFondo"></b></p>
+        <svg id="forma" aria-hidden="true"></svg>
+        <p>Frente <b id="dFrente"></b></p>
+      </div>
+    </section>
+    <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p></section>
+    <p id="gps" role="status">Buscando GPS…</p>
+    <button id="palo" hidden><b id="paloNombre"></b><span id="paloTxt"></span></button>
   </div>
-  <div class="fila elegir">
-    <label>Cancha <select id="cancha"></select></label>
-    <label>Salidas <select id="salida"></select></label>
-  </div>
-  <section id="medidas" hidden>
-    <div class="lado"><span>Fondo</span><b id="dFondo"></b></div>
-    <div class="centro"><b id="dCentro"></b><span>metros al centro</span></div>
-    <div class="lado"><span>Frente</span><b id="dFrente"></b></div>
-  </section>
-  <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p></section>
-  <p id="gps" role="status">Buscando GPS…</p>
-  <div class="golpes">
-    <button id="menos" aria-label="Restar un golpe">−</button>
-    <div role="status"><b id="nGolpes"></b><span id="total"></span></div>
-    <button id="mas" class="lleno" aria-label="Sumar un golpe">+</button>
-  </div>
-  <div class="fila">
-    <button id="abrir" >Green</button>
-    <button id="verTarjeta">Tarjeta</button>
-    <button id="datos">Datos</button>
+  <div class="abajo">
+    <div class="golpes">
+      <button id="menos" aria-label="Restar un golpe">−</button>
+      <div role="status"><b id="nGolpes"></b><span id="total"></span></div>
+      <button id="mas" class="lleno" aria-label="Sumar un golpe">+</button>
+    </div>
+    <div class="fila">
+      <button id="abrir">Mapa</button>
+      <button id="verTarjeta">Tarjeta</button>
+      <button id="verPalos">Palos</button>
+    </div>
   </div>
 </main>
 
 <section id="marcar" hidden>
   <div class="panel">
     <div class="hoyo">
-      <button data-paso="-1" aria-label="Hoyo anterior">‹</button>
+      <button data-paso="-1" aria-label="Hoyo anterior"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
       <h2 id="nombre2"></h2>
-      <button data-paso="1" aria-label="Hoyo siguiente">›</button>
+      <button data-paso="1" aria-label="Hoyo siguiente"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
     <div class="fila" id="puntos">
       <button data-p="f">Frente</button><button data-p="c">Centro</button><button data-p="b">Fondo</button>
@@ -126,6 +156,21 @@ textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;b
   <textarea id="txt" aria-label="Datos de los greens" spellcheck="false"></textarea>
   <p id="dlgMsg" role="status"></p>
   <div class="fila"><button type="button" id="copiar">Copiar</button><button type="button" id="cargar">Cargar</button><button class="lleno">Cerrar</button></div>
+</form></dialog>
+
+<dialog id="dlgPalos"><form method="dialog">
+  <h2>Tus palos</h2>
+  <p>Poné cuántos metros hacés con un tiro normal de cada uno. Dejá vacío el que no llevás.</p>
+  <div id="listaPalos"></div>
+  <p id="palosMsg" role="status"></p>
+  <div class="fila pie"><button>Cancelar</button><button type="button" id="guardarPalos" class="lleno">Guardar</button></div>
+</form></dialog>
+
+<dialog id="dlgAjustes"><form method="dialog">
+  <h2>La vuelta de hoy</h2>
+  <label>Cancha <select id="cancha"></select></label>
+  <label>Salidas <select id="salida"></select></label>
+  <div class="fila"><button type="button" id="datos">Copia de datos</button><button class="lleno">Listo</button></div>
 </form></dialog>
 
 <script>
@@ -163,18 +208,22 @@ const GREENS_FIJOS={
  '16':{"f":[-34.564334,-58.627714],"c":[-34.564247,-58.627709],"b":[-34.56416,-58.627705]},
  '17':{"f":[-34.567903,-58.627583],"c":[-34.567986,-58.627578],"b":[-34.568069,-58.627573]},
  '18':{"f":[-34.567721,-58.629974],"c":[-34.567704,-58.630094],"b":[-34.567686,-58.630215]}};
+// Forma aproximada de cada green vista desde donde llegás: semiejes en metros y giro en grados.
+const FORMAS={"1":[9.7,9.7,152],"2":[17.1,9.2,92],"3":[9.2,9.2,68],"4":[9.2,10.2,49],"5":[11.6,13.9,7],"6":[11.1,11.6,72],"7":[13.4,10.6,97],"8L":[17.1,9.2,99],"8C":[7.4,10.6,5],"9L":[10.2,9.7,127],"9C":[9.7,12.0,143],"10":[11.6,9.7,68],"11":[11.1,9.2,112],"12":[9.7,8.8,116],"13":[9.2,10.2,144],"14":[9.2,9.2,139],"15L":[7.4,8.8,118],"15C":[9.7,6.9,96],"16":[7.4,9.7,178],"17":[8.3,9.2,3],"18":[12.0,8.3,112]};
+// Distancias de ejemplo en metros, hasta que se carguen las propias. null: no está en la bolsa.
+const PALOS=[['Driver',200],['Madera 3',180],['Madera 5',null],['Híbrido',165],['Hierro 4',null],['Hierro 5',150],['Hierro 6',140],['Hierro 7',130],['Hierro 8',120],['Hierro 9',110],['Pitching',100],['Gap',null],['Sand',75],['Lob',null]];
 const CENTRO_INICIAL=[-34.5685,-58.6303]; // San Jorge Golf Club
 const CLAVE='algreen-sanjorge-v2';
 const NOMBRES={f:'frente',c:'centro',b:'fondo'};
 const $=id=>document.getElementById(id);
 
 // propios: greens corregidos a mano; pisan a los fijos.
-let propios={}, golpes={}, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
+let propios={}, golpes={}, palos=null, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
 const id=()=>hoyo+(CANCHAS[cancha].alt[hoyo]||'');
 const green=k=>propios[k]||GREENS_FIJOS[k];
 try{
   const g=JSON.parse(localStorage.getItem(CLAVE)||'null');
-  if(g){propios=validar(g.propios);for(let h=1;h<=18;h++){const n=g.golpes?.[h];if(Number.isInteger(n)&&n>0&&n<100)golpes[h]=n}hoyo=g.hoyo>=1&&g.hoyo<=18?g.hoyo:1;if(CANCHAS[g.cancha])cancha=g.cancha;if(SALIDAS[g.salida])salida=g.salida}
+  if(g){propios=validar(g.propios);for(let h=1;h<=18;h++){const n=g.golpes?.[h];if(Number.isInteger(n)&&n>0&&n<100)golpes[h]=n}hoyo=g.hoyo>=1&&g.hoyo<=18?g.hoyo:1;if(g.palos)palos=PALOS.map(([n])=>metrosValidos(g.palos[n]));if(CANCHAS[g.cancha])cancha=g.cancha;if(SALIDAS[g.salida])salida=g.salida}
   else{
     // Versión anterior: conserva lo marcado a mano solo si cae sobre el green que corresponde.
     const v=JSON.parse(localStorage.getItem('algreen-sanjorge-v1')||'null');
@@ -185,8 +234,28 @@ try{
   }
 }catch(e){}
 
+function metrosValidos(v){return Number.isInteger(v)&&v>=10&&v<=350?v:null}
+// Elige el palo cuya distancia normal queda más cerca del centro del green.
+function sugerir(d,g,largo){
+  const bolsa=PALOS.map(([n,m],i)=>({n,m:palos?palos[i]:m})).filter(p=>p.m).sort((a,b)=>b.m-a.m);
+  if(d<=(g.f&&g.b?metros(g.f,g.b)/2:10))return {n:'Putter',t:'Ya estás en el green'};
+  // El driver solo se sugiere en la salida: sin golpes anotados y cerca del largo del hoyo.
+  const salir=!golpes[hoyo]&&d>largo*.75, q=bolsa.filter(p=>p.n!=='Driver'||salir);
+  if(!q.length)return null;
+  const max=q[0],min=q[q.length-1];
+  if(d>max.m+10)return {n:max.n,t:`Hacés ${max.m} m y te quedan ${Math.round(d-max.m)}`};
+  if(d<min.m-8)return {n:min.n,t:`Golpe suave: ${Math.round(d)} de tus ${min.m} m`};
+  const p=q.reduce((a,b)=>Math.abs(b.m-d)<Math.abs(a.m-d)?b:a),dif=Math.round(p.m-d);
+  return {n:p.n,t:Math.abs(dif)<3?`Hacés ${p.m} m, justo al centro`:`Hacés ${p.m} m, ${Math.abs(dif)} ${dif>0?'más allá':'antes'} del centro`};
+}
+function pintarForma(){
+  const [a,b,r]=FORMAS[id()],k=r*Math.PI/180,w=Math.hypot(a*Math.cos(k),b*Math.sin(k)),h=Math.hypot(a*Math.sin(k),b*Math.cos(k)),u=Math.max(w,h)/20;
+  $('forma').setAttribute('viewBox',`${-w} ${-h} ${2*w} ${2*h}`);
+  $('forma').innerHTML=`<ellipse rx="${a}" ry="${b}" transform="rotate(${r})" fill="#a5d884"/><ellipse rx="${1.6*u}" ry="${.8*u}" fill="#0d3a29"/><path d="M0 0V${-13*u}" stroke="#0b2419" stroke-width="${.9*u}" stroke-linecap="round"/><path d="M0 ${-13.4*u}l${8*u} ${3*u}l${-8*u} ${3*u}z" fill="#d93a1c"/>`;
+}
+
 function guardar(){
-  try{localStorage.setItem(CLAVE,JSON.stringify({propios,golpes,hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
+  try{localStorage.setItem(CLAVE,JSON.stringify({propios,golpes,palos:palos&&Object.fromEntries(PALOS.map(([n],i)=>[n,palos[i]])),hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
 }
 function validar(o){
   const r={};
@@ -250,6 +319,11 @@ function pintar(){
   else if(lejos){t=`Estás a ${(d/1000).toLocaleString('es-AR',{maximumFractionDigits:1})} km`;x='Las distancias aparecen cuando estés en la cancha.'}
   $('aviso').hidden=!t;$('medidas').hidden=!!t;
   $('avisoTit').textContent=t;$('avisoTxt').textContent=x;
+  $('ajustes').textContent=`Cancha ${cancha}, salidas ${SALIDAS[salida]}`;
+  const s=t?null:sugerir(d,g,yd*.9144);
+  $('palo').hidden=!s;
+  if(s){$('paloNombre').textContent=s.n;$('paloTxt').textContent=s.t+(palos||s.n==='Putter'?'':' (ejemplo, cargá los tuyos)')}
+  if(!t)pintarForma();
   if(!t)for(const [id,q] of [['dFrente',g.f],['dCentro',c],['dFondo',g.b]])$(id).textContent=q?Math.round(metros(pos.p,q)):'–';
   const viejo=pos&&Date.now()-pos.t>20000, e=$('gps');
   e.className=errorGps||viejo?'mal':'';
@@ -320,6 +394,19 @@ $('salida').onchange=e=>{salida=e.target.value;guardar();pintar()};
 $('mas').onclick=()=>sumarGolpe(1);
 $('menos').onclick=()=>sumarGolpe(-1);
 $('verTarjeta').onclick=abrirTarjeta;
+$('ajustes').onclick=()=>$('dlgAjustes').showModal();
+function abrirPalos(){
+  $('listaPalos').innerHTML=PALOS.map(([n,m],i)=>`<label>${n}<span><input inputmode="numeric" maxlength="3" autocomplete="off" value="${(palos?palos[i]:m)??''}"> m</span></label>`).join('');
+  $('palosMsg').textContent=palos?'':'Los números que ves son de ejemplo.';
+  $('dlgPalos').showModal();$('dlgPalos').scrollTop=0;
+}
+$('verPalos').onclick=$('palo').onclick=abrirPalos;
+$('guardarPalos').onclick=()=>{
+  const c=[...document.querySelectorAll('#listaPalos input')],v=c.map(e=>e.value.trim()),mal=v.findIndex(t=>t&&!(/^\d+$/.test(t)&&metrosValidos(+t)));
+  if(mal>=0){$('palosMsg').textContent=`Revisá ${PALOS[mal][0]}: tiene que ser un número entre 10 y 350.`;c[mal].focus();return}
+  if(!v.some(Boolean)){$('palosMsg').textContent='Cargá al menos un palo.';return}
+  palos=v.map(t=>t?+t:null);guardar();pintar();$('dlgPalos').close();
+};
 $('nueva').onclick=()=>{if(confirm('Se borran los golpes de esta vuelta y volvés al hoyo 1. ¿Empezamos otra?')){golpes={};hoyo=1;guardar();pintar();$('dlgTarjeta').close()}};
 $('abrir').onclick=abrir;
 $('listo').onclick=()=>{$('marcar').hidden=true;pintar()};
@@ -329,7 +416,7 @@ $('aca').onclick=()=>{
 };
 $('irme').onclick=()=>mapa&&mapa.setView(pos.p,18);
 $('borrar').onclick=()=>{if(confirm(`¿Volver el green del hoyo ${hoyo} a su posición original?`)){delete propios[id()];punto='f';guardar();pintar();instruccion()}};
-$('datos').onclick=()=>{$('txt').value=JSON.stringify(propios);$('dlgMsg').textContent=`${Object.keys(propios).length} greens corregidos a mano.`;$('dlg').showModal()};
+$('datos').onclick=()=>{$('dlgAjustes').close();$('txt').value=JSON.stringify(propios);$('dlgMsg').textContent=`${Object.keys(propios).length} greens corregidos a mano.`;$('dlg').showModal()};
 $('copiar').onclick=async()=>{
   try{await navigator.clipboard.writeText($('txt').value);$('dlgMsg').textContent='Copiado.'}
   catch(e){$('txt').select();$('dlgMsg').textContent='Mantené apretado el texto y elegí Copiar.'}
