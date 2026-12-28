@@ -210,8 +210,8 @@ const GREENS_FIJOS={
  '18':{"f":[-34.567721,-58.629974],"c":[-34.567704,-58.630094],"b":[-34.567686,-58.630215]}};
 // Forma aproximada de cada green vista desde donde llegás: semiejes en metros y giro en grados.
 const FORMAS={"1":[9.7,9.7,152],"2":[17.1,9.2,92],"3":[9.2,9.2,68],"4":[9.2,10.2,49],"5":[11.6,13.9,7],"6":[11.1,11.6,72],"7":[13.4,10.6,97],"8L":[17.1,9.2,99],"8C":[7.4,10.6,5],"9L":[10.2,9.7,127],"9C":[9.7,12.0,143],"10":[11.6,9.7,68],"11":[11.1,9.2,112],"12":[9.7,8.8,116],"13":[9.2,10.2,144],"14":[9.2,9.2,139],"15L":[7.4,8.8,118],"15C":[9.7,6.9,96],"16":[7.4,9.7,178],"17":[8.3,9.2,3],"18":[12.0,8.3,112]};
-// Distancias de ejemplo en metros, hasta que se carguen las propias. null: no está en la bolsa.
-const PALOS=[['Driver',200],['Madera 3',180],['Madera 5',null],['Híbrido',165],['Hierro 4',null],['Hierro 5',150],['Hierro 6',140],['Hierro 7',130],['Hierro 8',120],['Hierro 9',110],['Pitching',100],['Gap',null],['Sand',75],['Lob',null]];
+// Distancias estimadas en metros, hasta que se carguen las medidas. null: no está en la bolsa.
+const PALOS=[['Driver',210],['Madera 3',190],['Madera 5',null],['Híbrido',178],['Hierro 4',168],['Hierro 5',158],['Hierro 6',148],['Hierro 7',138],['Hierro 8',null],['Hierro 9',120],['Pitching',110],['Gap',null],['Sand',80],['Lob',null]];
 const CENTRO_INICIAL=[-34.5685,-58.6303]; // San Jorge Golf Club
 const CLAVE='algreen-sanjorge-v2';
 const NOMBRES={f:'frente',c:'centro',b:'fondo'};
@@ -322,7 +322,7 @@ function pintar(){
   $('ajustes').textContent=`Cancha ${cancha}, salidas ${SALIDAS[salida]}`;
   const s=t?null:sugerir(d,g,yd*.9144);
   $('palo').hidden=!s;
-  if(s){$('paloNombre').textContent=s.n;$('paloTxt').textContent=s.t+(palos||s.n==='Putter'?'':' (ejemplo, cargá los tuyos)')}
+  if(s){$('paloNombre').textContent=s.n;$('paloTxt').textContent=s.t+(palos||s.n==='Putter'?'':' (estimado)')}
   if(!t)pintarForma();
   if(!t)for(const [id,q] of [['dFrente',g.f],['dCentro',c],['dFondo',g.b]])$(id).textContent=q?Math.round(metros(pos.p,q)):'–';
   const viejo=pos&&Date.now()-pos.t>20000, e=$('gps');
@@ -397,7 +397,7 @@ $('verTarjeta').onclick=abrirTarjeta;
 $('ajustes').onclick=()=>$('dlgAjustes').showModal();
 function abrirPalos(){
   $('listaPalos').innerHTML=PALOS.map(([n,m],i)=>`<label>${n}<span><input inputmode="numeric" maxlength="3" autocomplete="off" value="${(palos?palos[i]:m)??''}"> m</span></label>`).join('');
-  $('palosMsg').textContent=palos?'':'Los números que ves son de ejemplo.';
+  $('palosMsg').textContent=palos?'':'Son metros estimados. Corregilos con los tuyos y tocá Guardar.';
   $('dlgPalos').showModal();$('dlgPalos').scrollTop=0;
 }
 $('verPalos').onclick=$('palo').onclick=abrirPalos;
