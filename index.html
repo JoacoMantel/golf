@@ -17,26 +17,35 @@ button{font:inherit;font-weight:600;color:inherit;background:none;border:2px sol
 button:focus-visible{outline:3px solid var(--bandera);outline-offset:2px}
 button:disabled{opacity:.4}
 .lleno{background:var(--pasto);border-color:var(--pasto);color:#fff}
-#juego{min-height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:14px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
+#juego{min-height:100dvh;max-width:520px;margin:auto;display:flex;flex-direction:column;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px calc(18px + env(safe-area-inset-bottom))}
 .hoyo{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .hoyo button{width:60px;font-size:26px;line-height:1;padding:0}
 .hoyo div{text-align:center}
 h1{font-size:28px;line-height:1.1}
 .hoyo p,#gps{color:var(--suave);font-size:16px}
 #medidas{flex:1;display:flex;flex-direction:column;justify-content:center;text-align:center;font-variant-numeric:tabular-nums}
-.lado{display:flex;justify-content:space-between;align-items:baseline;padding:10px 4px;font-size:19px}
+.lado{display:flex;justify-content:space-between;align-items:baseline;padding:5px 4px;font-size:19px}
 .lado b{font-size:44px;line-height:1}
-.centro{border-block:2px solid var(--linea);padding:14px 0 18px}
-.centro b{display:block;font-size:clamp(112px,38vw,176px);line-height:.95;letter-spacing:-.04em}
+.centro{border-block:2px solid var(--linea);padding:8px 0 10px}
+.centro b{display:block;font-size:clamp(84px,min(38vw,17vh),176px);line-height:.95;letter-spacing:-.04em}
 .centro span{font-size:19px}
 #aviso{flex:1;display:flex;flex-direction:column;justify-content:center;gap:10px;text-align:center}
 #aviso h2{font-size:26px;line-height:1.2}
 #aviso p{color:var(--suave)}
 #gps{text-align:center;min-height:1.4em}
 #gps.mal{color:var(--bandera);font-weight:600}
-.elegir label{flex:1;font-size:16px;color:var(--suave)}
+.elegir label{flex:1;line-height:1.2;font-size:16px;color:var(--suave)}
 select{display:block;width:100%;min-height:46px;margin-top:2px;padding:0 10px;font:600 17px system-ui;color:var(--tinta);background:#fff;border:2px solid var(--linea);border-radius:10px}
 .num{width:24px;height:24px;border-radius:50%;background:#10231acc;color:#fff;font:600 13px/24px system-ui;text-align:center}
+.golpes{display:flex;align-items:center;gap:12px;border:2px solid var(--linea);border-radius:16px;padding:8px}
+.golpes button{width:72px;min-height:56px;font-size:30px;line-height:1;padding:0}
+.golpes div{flex:1;text-align:center;font-variant-numeric:tabular-nums}
+.golpes b{display:block;font-size:22px;line-height:1.2}
+.golpes span{font-size:16px;color:var(--suave)}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;text-align:center}
+th,td{padding:4px;border-bottom:1px solid var(--linea)}
+thead th{font-size:16px;color:var(--suave);font-weight:600}
+.suma th,.suma td{font-weight:700;background:#e4e9d6}
 .fila{display:flex;gap:10px}.fila button{flex:1}
 #marcar{position:fixed;inset:0;background:var(--papel);display:flex;flex-direction:column;z-index:5}
 #marcar .panel{padding:10px 14px;display:flex;flex-direction:column;gap:10px}
@@ -74,9 +83,15 @@ textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;b
   </section>
   <section id="aviso" hidden><h2 id="avisoTit"></h2><p id="avisoTxt"></p></section>
   <p id="gps" role="status">Buscando GPS…</p>
+  <div class="golpes">
+    <button id="menos" aria-label="Restar un golpe">−</button>
+    <div role="status"><b id="nGolpes"></b><span id="total"></span></div>
+    <button id="mas" class="lleno" aria-label="Sumar un golpe">+</button>
+  </div>
   <div class="fila">
-    <button id="abrir" class="lleno">Ver green</button>
-    <button id="datos">Copia de datos</button>
+    <button id="abrir" >Green</button>
+    <button id="verTarjeta">Tarjeta</button>
+    <button id="datos">Datos</button>
   </div>
 </main>
 
@@ -98,6 +113,12 @@ textarea{width:100%;height:130px;font:16px ui-monospace,monospace;padding:10px;b
     <div class="fila"><button id="irme">Ir a mi posición</button><button id="borrar">Volver al original</button><button id="listo" class="lleno">Listo</button></div>
   </div>
 </section>
+
+<dialog id="dlgTarjeta"><form method="dialog">
+  <h2 id="tTit"></h2>
+  <table><thead><tr><th scope="col">Hoyo</th><th scope="col">Par</th><th scope="col">Golpes</th><th scope="col">+/−</th></tr></thead><tbody id="tCuerpo"></tbody></table>
+  <div class="fila"><button type="button" id="nueva">Nueva vuelta</button><button class="lleno">Cerrar</button></div>
+</form></dialog>
 
 <dialog id="dlg"><form method="dialog">
   <h2>Copia de datos</h2>
@@ -148,12 +169,12 @@ const NOMBRES={f:'frente',c:'centro',b:'fondo'};
 const $=id=>document.getElementById(id);
 
 // propios: greens corregidos a mano; pisan a los fijos.
-let propios={}, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
+let propios={}, golpes={}, hoyo=1, cancha='Blanca', salida='bl', pos=null, errorGps='', punto='f', mapa=null, marcas=[], yo=null, guardaOk=true;
 const id=()=>hoyo+(CANCHAS[cancha].alt[hoyo]||'');
 const green=k=>propios[k]||GREENS_FIJOS[k];
 try{
   const g=JSON.parse(localStorage.getItem(CLAVE)||'null');
-  if(g){propios=validar(g.propios);hoyo=g.hoyo>=1&&g.hoyo<=18?g.hoyo:1;if(CANCHAS[g.cancha])cancha=g.cancha;if(SALIDAS[g.salida])salida=g.salida}
+  if(g){propios=validar(g.propios);for(let h=1;h<=18;h++){const n=g.golpes?.[h];if(Number.isInteger(n)&&n>0&&n<100)golpes[h]=n}hoyo=g.hoyo>=1&&g.hoyo<=18?g.hoyo:1;if(CANCHAS[g.cancha])cancha=g.cancha;if(SALIDAS[g.salida])salida=g.salida}
   else{
     // Versión anterior: conserva lo marcado a mano solo si cae sobre el green que corresponde.
     const v=JSON.parse(localStorage.getItem('algreen-sanjorge-v1')||'null');
@@ -165,7 +186,7 @@ try{
 }catch(e){}
 
 function guardar(){
-  try{localStorage.setItem(CLAVE,JSON.stringify({propios,hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
+  try{localStorage.setItem(CLAVE,JSON.stringify({propios,golpes,hoyo,cancha,salida}));guardaOk=true}catch(e){guardaOk=false}
 }
 function validar(o){
   const r={};
@@ -185,7 +206,41 @@ function metros(a,b){
 // Si falta el centro pero están frente y fondo, usa el punto medio.
 function centroDe(g){return g.c||(g.f&&g.b?[(g.f[0]+g.b[0])/2,(g.f[1]+g.b[1])/2]:null)}
 
+const parDe=h=>+CANCHAS[cancha].par[h-1];
+const signo=n=>n>0?'+'+n:n<0?'−'+-n:'par';
+// Suma solo los hoyos con golpes cargados, así el +/− vale a mitad de la vuelta.
+function sumar(a,b){
+  const r={n:0,par:0,g:0};
+  for(let h=a;h<=b;h++)if(golpes[h]){r.n++;r.par+=parDe(h);r.g+=golpes[h]}
+  return r;
+}
+function sumarGolpe(d){
+  const n=Math.min(99,(golpes[hoyo]||0)+d);
+  if(n>0)golpes[hoyo]=n;else delete golpes[hoyo];
+  guardar();pintar();
+}
+function pintarGolpes(){
+  const n=golpes[hoyo]||0,t=sumar(1,18);
+  $('nGolpes').textContent=n===1?'1 golpe':n?n+' golpes':'Sin golpes';
+  $('total').textContent=!guardaOk?'No se pudo guardar':t.n?`Total ${t.g} (${signo(t.g-t.par)})`:'Tocá + en cada tiro';
+  $('menos').disabled=!n;
+}
+function abrirTarjeta(){
+  $('tTit').textContent='Tarjeta, cancha '+cancha;
+  const fila=(a,b,c,d,k='')=>`<tr${k}><th scope="row">${a}</th><td>${b}</td><td>${c}</td><td>${d}</td></tr>`;
+  const suma=(t,a,b)=>{const r=sumar(a,b);let p=0;for(let h=a;h<=b;h++)p+=parDe(h);return fila(t,p,r.n?r.g:'–',r.n?signo(r.g-r.par):'–',' class="suma"')};
+  let o='';
+  for(let h=1;h<=18;h++){
+    const g=golpes[h];o+=fila(h,parDe(h),g||'–',g?signo(g-parDe(h)):'–');
+    if(h===9)o+=suma('Ida',1,9);
+  }
+  $('tCuerpo').innerHTML=o+suma('Vuelta',10,18)+suma('Total',1,18);
+  $('nueva').disabled=!Object.keys(golpes).length;
+  if(!$('dlgTarjeta').open){$('dlgTarjeta').showModal();$('dlgTarjeta').scrollTop=0}
+}
+
 function pintar(){
+  pintarGolpes();
   const k=CANCHAS[cancha],par=k.par[hoyo-1],yd=[...k.ida[salida],...k.vta[salida]][hoyo-1],g=green(id()),c=centroDe(g);
   $('nombre').textContent=$('nombre2').textContent='Hoyo '+hoyo;
   $('ficha').textContent=`Par ${par}, ${Math.round(yd*.9144)} m`;
@@ -262,6 +317,10 @@ for(const n in SALIDAS)$('salida').add(new Option(SALIDAS[n][0].toUpperCase()+SA
 $('cancha').value=cancha;$('salida').value=salida;
 $('cancha').onchange=e=>{cancha=e.target.value;guardar();pintar()};
 $('salida').onchange=e=>{salida=e.target.value;guardar();pintar()};
+$('mas').onclick=()=>sumarGolpe(1);
+$('menos').onclick=()=>sumarGolpe(-1);
+$('verTarjeta').onclick=abrirTarjeta;
+$('nueva').onclick=()=>{if(confirm('Se borran los golpes de esta vuelta y volvés al hoyo 1. ¿Empezamos otra?')){golpes={};hoyo=1;guardar();pintar();$('dlgTarjeta').close()}};
 $('abrir').onclick=abrir;
 $('listo').onclick=()=>{$('marcar').hidden=true;pintar()};
 $('aca').onclick=()=>{
