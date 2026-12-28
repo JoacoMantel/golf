@@ -106,7 +106,7 @@ const TARJETA=[[5,505],[4,403],[4,314],[3,170],[4,293],[5,449],[4,364],[3,196],[
                [4,375],[4,368],[3,183],[4,381],[5,433],[3,119],[4,359],[3,146],[4,288]];
 // Greens fijos (se completan cuando estén relevados): {"1":{f:[lat,lng],c:[lat,lng],b:[lat,lng]}}
 const GREENS_FIJOS={};
-const CENTRO_INICIAL=[-34.59,-58.64]; // zona de Hurlingham, aproximado
+const CENTRO_INICIAL=[-34.5685,-58.6303]; // San Jorge Golf Club
 const CLAVE='algreen-sanjorge-v1';
 const NOMBRES={f:'frente',c:'centro',b:'fondo'};
 const $=id=>document.getElementById(id);
@@ -201,7 +201,7 @@ async function abrir(){
       $('mapa').innerHTML='<p>No se pudo cargar el mapa. Revisá la conexión y volvé a entrar. Igual podés guardar puntos parado sobre el green.</p>';return}
     if(mapa)return;
     $('mapa').innerHTML='';
-    mapa=L.map('mapa',{maxZoom:21}).setView(CENTRO_INICIAL,14);
+    mapa=L.map('mapa',{maxZoom:21}).setView(CENTRO_INICIAL,16);
     L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',{maxNativeZoom:18,maxZoom:21,attribution:'Imágenes © Esri, Maxar, Earthstar Geographics'}).addTo(mapa);
     // Al pasar de hoyo sin datos, el mapa queda donde estaba: el green siguiente suele estar cerca.
     const v=Object.values(greens).map(g=>centroDe(g)||g.f||g.b).filter(Boolean)[0];
